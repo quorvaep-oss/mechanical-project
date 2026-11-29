@@ -2,6 +2,8 @@ package com.api.mecanica.cliente;
 
 import com.api.mecanica.cliente.dto.ClienteRequest;
 import com.api.mecanica.cliente.dto.ClienteResponse;
+import com.api.mecanica.integracao.brasilapi.BrasilApiClient;
+import com.api.mecanica.integracao.brasilapi.ConsultaCnpjResponse;
 import com.api.mecanica.security.Permissoes;
 import com.api.mecanica.shared.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,6 +33,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class ClienteController {
 
     private final ClienteService service;
+    private final BrasilApiClient brasilApiClient;
 
     @PreAuthorize(Permissoes.ATENDIMENTO)
     @PostMapping
@@ -47,6 +50,13 @@ public class ClienteController {
             @RequestParam(required = false) String termo,
             @PageableDefault(size = 20, sort = "nome", direction = Sort.Direction.ASC) Pageable pageable) {
         return service.listar(termo, pageable);
+    }
+
+    @Operation(summary = "Consulta um CNPJ na Receita (BrasilAPI) para pré-preencher o cadastro")
+    @PreAuthorize(Permissoes.ATENDIMENTO)
+    @GetMapping("/consulta-cnpj/{cnpj}")
+    public ConsultaCnpjResponse consultarCnpj(@PathVariable String cnpj) {
+        return brasilApiClient.consultarCnpj(cnpj);
     }
 
     @GetMapping("/{id}")
