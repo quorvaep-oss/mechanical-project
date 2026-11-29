@@ -32,6 +32,14 @@ api:
     nome: ${ADMIN_NOME:Administrador}
     email: ${ADMIN_EMAIL:}
     senha: ${ADMIN_PASSWORD:}
+  integracao:
+    timeout: 5s
+    viacep:
+      url: https://viacep.com.br/ws
+    brasilapi:
+      url: https://brasilapi.com.br/api
+    fipe:
+      url: https://parallelum.com.br/fipe/api/v1
 
 springdoc:
   swagger-ui:

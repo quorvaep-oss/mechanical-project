@@ -1,5 +1,6 @@
 package com.api.mecanica.shared.exception;
 
+import com.api.mecanica.integracao.IntegracaoExternaException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +45,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RegraNegocioException.class)
     public ProblemDetail handleRegraNegocio(RegraNegocioException ex) {
         return problema(HttpStatus.UNPROCESSABLE_ENTITY, "Regra de negócio violada", ex.getMessage());
+    }
+
+    @ExceptionHandler(IntegracaoExternaException.class)
+    public ProblemDetail handleIntegracao(IntegracaoExternaException ex) {
+        log.warn("Falha em integração externa: {}", ex.getCause() == null ? "-" : ex.getCause().getMessage());
+        return problema(HttpStatus.BAD_GATEWAY, "Serviço externo indisponível", ex.getMessage());
     }
 
     @ExceptionHandler(AuthenticationException.class)
