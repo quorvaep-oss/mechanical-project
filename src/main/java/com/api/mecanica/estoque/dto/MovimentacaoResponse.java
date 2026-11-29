@@ -16,12 +16,13 @@ public record MovimentacaoResponse(
         BigDecimal saldoPosterior,
         LocalDateTime data,
         String usuario,
+        Long itemPecaId,
         String observacao
 ) {
 
     public static MovimentacaoResponse de(MovimentacaoEstoque m) {
         return new MovimentacaoResponse(m.getId(), m.getPeca().getId(), m.getPeca().getCodigo(), m.getTipo(),
                 m.getQuantidade(), m.getSaldoAnterior(), m.getSaldoPosterior(), m.getData(),
-                m.getUsuario().getNome(), m.getObservacao());
+                m.getUsuario().getNome(), m.getItemPecaId(), m.getObservacao());
     }
 }

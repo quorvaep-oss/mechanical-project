@@ -1,11 +1,16 @@
 package com.api.mecanica.ordemservico.execucao;
 
+import com.api.mecanica.estoque.EstoqueService;
+import com.api.mecanica.estoque.Peca;
 import com.api.mecanica.ordemservico.OrdemServico;
 import com.api.mecanica.ordemservico.StatusOS;
 import com.api.mecanica.ordemservico.execucao.dto.ItemExecucaoResponse;
+import com.api.mecanica.ordemservico.orcamento.ItemPeca;
+import com.api.mecanica.ordemservico.orcamento.ItemPecaRepository;
 import com.api.mecanica.ordemservico.orcamento.ItemServico;
 import com.api.mecanica.ordemservico.orcamento.ItemServicoRepository;
 import com.api.mecanica.ordemservico.orcamento.StatusItem;
+import com.api.mecanica.ordemservico.orcamento.dto.ItemPecaResponse;
 import com.api.mecanica.security.UsuarioLogado;
 import com.api.mecanica.shared.exception.RecursoNaoEncontradoException;
 import com.api.mecanica.shared.exception.RegraNegocioException;
@@ -29,6 +34,8 @@ import java.util.List;
 public class ExecucaoService {
 
     private final ItemServicoRepository itemServicoRepository;
+    private final ItemPecaRepository itemPecaRepository;
+    private final EstoqueService estoqueService;
     private final UsuarioService usuarioService;
     private final UsuarioLogado usuarioLogado;
 
@@ -71,6 +78,33 @@ public class ExecucaoService {
         }
         item.concluir();
         return ItemExecucaoResponse.de(item);
+    }
+
+    /**
+     * Aplica a peça no veículo: baixa do estoque (com lock na peça) e marca o item como aplicado,
+     * tudo na mesma transação. Sem saldo, nada é alterado e a OS pode ir para AGUARDANDO_PECA.
+     */
+    @Transactional
+    public ItemPecaResponse aplicarPeca(Long osId, Long itemId) {
+        ItemPeca item = itemPecaRepository.findDaOs(itemId, osId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Item de peça " + itemId + " não encontrado na OS " + osId));
+        OrdemServico os = item.getOrcamento().getOrdemServico();
+        os.exigirStatus(StatusOS.APROVADA, StatusOS.EM_EXECUCAO);
+
+        Peca peca = item.getPeca();
+        if (peca.getQuantidadeEstoque().compareTo(item.getQuantidade()) < 0) {
+            throw new RegraNegocioException("Estoque insuficiente da peça " + peca.getCodigo() + " (saldo "
+                    + peca.getQuantidadeEstoque().stripTrailingZeros().toPlainString() + "). "
+                    + "Coloque a OS em AGUARDANDO_PECA até a mercadoria chegar.");
+        }
+        item.aplicar();
+        estoqueService.registrarSaida(peca.getId(), item.getQuantidade(), item.getId(),
+                "Aplicada na OS " + os.getNumero() + " - placa " + item.getOsVeiculo().getVeiculo().getPlaca());
+        if (os.getStatus() == StatusOS.APROVADA) {
+            os.alterarStatus(StatusOS.EM_EXECUCAO);
+        }
+        return ItemPecaResponse.de(item);
     }
 
     /** Fila do mecânico logado. */

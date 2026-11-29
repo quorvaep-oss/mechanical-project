@@ -2,6 +2,7 @@ package com.api.mecanica.ordemservico.execucao;
 
 import com.api.mecanica.ordemservico.execucao.dto.AtribuirMecanicoRequest;
 import com.api.mecanica.ordemservico.execucao.dto.ItemExecucaoResponse;
+import com.api.mecanica.ordemservico.orcamento.dto.ItemPecaResponse;
 import com.api.mecanica.security.Permissoes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,6 +44,13 @@ public class ExecucaoController {
     @PostMapping("/ordens-servico/{osId}/itens-servico/{itemId}/concluir")
     public ItemExecucaoResponse concluir(@PathVariable Long osId, @PathVariable Long itemId) {
         return service.concluir(osId, itemId);
+    }
+
+    @Operation(summary = "Aplica a peça no veículo e dá baixa no estoque")
+    @PreAuthorize(Permissoes.OFICINA)
+    @PostMapping("/ordens-servico/{osId}/itens-peca/{itemId}/aplicar")
+    public ItemPecaResponse aplicarPeca(@PathVariable Long osId, @PathVariable Long itemId) {
+        return service.aplicarPeca(osId, itemId);
     }
 
     @Operation(summary = "Fila de trabalho do mecânico logado")
