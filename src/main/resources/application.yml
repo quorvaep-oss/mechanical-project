@@ -23,6 +23,11 @@ spring:
     validate-on-migrate: true
 
 api:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      expiracao-minutos: ${JWT_EXPIRACAO_MINUTOS:480}
+      issuer: mecanica-api
   admin:
     nome: ${ADMIN_NOME:Administrador}
     email: ${ADMIN_EMAIL:}
@@ -45,6 +50,9 @@ spring:
       lifecycle-management: start-only
 
 api:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:dev-secret-troque-em-producao-0123456789abcdef}
   admin:
     email: ${ADMIN_EMAIL:admin@oficina.local}
     senha: ${ADMIN_PASSWORD:admin12345}
@@ -59,6 +67,9 @@ spring:
       enabled: false
 
 api:
+  security:
+    jwt:
+      secret: test-secret-0123456789abcdef0123456789abcdef
   admin:
     email: admin@teste.local
     senha: admin12345
