@@ -1,6 +1,7 @@
 package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.cliente.Cliente;
+import com.api.mecanica.ordemservico.orcamento.Orcamento;
 import com.api.mecanica.shared.exception.RegraNegocioException;
 import com.api.mecanica.shared.model.BaseEntity;
 import com.api.mecanica.usuario.Usuario;
@@ -17,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -91,11 +93,36 @@ public class OrdemServico extends BaseEntity {
     @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrdemServicoVeiculo> veiculos = new ArrayList<>();
 
+    @OrderBy("id ASC")
+    @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL)
+    private List<Orcamento> orcamentos = new ArrayList<>();
+
     public OrdemServicoVeiculo adicionarVeiculo(Veiculo veiculo, Long kmEntrada,
                                                 NivelCombustivel combustivel, String avarias) {
         OrdemServicoVeiculo osv = new OrdemServicoVeiculo(this, veiculo, kmEntrada, combustivel, avarias);
         veiculos.add(osv);
         return osv;
+    }
+
+    public Orcamento adicionarOrcamento(Orcamento orcamento) {
+        orcamentos.add(orcamento);
+        return orcamento;
+    }
+
+    /** O valor da OS é a soma dos itens aprovados de todos os orçamentos. */
+    public void recalcularTotal() {
+        this.valorTotal = orcamentos.stream()
+                .filter(o -> o.getStatus().comItensAprovados())
+                .map(Orcamento::getValorAprovado)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public OrdemServicoVeiculo buscarUnidade(Long osVeiculoId) {
+        return veiculos.stream()
+                .filter(v -> v.getId().equals(osVeiculoId))
+                .findFirst()
+                .orElseThrow(() -> new RegraNegocioException(
+                        "A unidade " + osVeiculoId + " não pertence à OS " + numero));
     }
 
     public boolean contemVeiculo(Long veiculoId) {
