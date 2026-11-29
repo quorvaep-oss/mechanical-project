@@ -33,7 +33,11 @@ public class OrcamentoService {
 
     /**
      * Cria um orçamento em RASCUNHO. Só pode haver um orçamento pendente por vez.
-     * O primeiro é INICIAL (OS em ABERTA/EM_DIAGNOSTICO).
+     * <ul>
+     *   <li>INICIAL: enquanto a OS não tem orçamento aprovado (OS em ABERTA/EM_DIAGNOSTICO)</li>
+     *   <li>COMPLEMENTAR: problema novo achado com a OS APROVADA, EM_EXECUCAO ou AGUARDANDO_PECA.
+     *       Ao enviar, a OS volta para AGUARDANDO_APROVACAO; após a resposta, retorna à execução.</li>
+     * </ul>
      */
     @Transactional
     public OrcamentoResponse criar(Long osId, CriarOrcamentoRequest req) {
@@ -153,6 +157,10 @@ public class OrcamentoService {
             }
             return TipoOrcamento.INICIAL;
         }
-        throw new RegraNegocioException("Esta OS já tem orçamento inicial aprovado");
+        if (!os.getStatus().emExecucao()) {
+            throw new RegraNegocioException("Orçamento complementar só pode ser criado com a OS aprovada ou em "
+                    + "execução (atual: " + os.getStatus() + ")");
+        }
+        return TipoOrcamento.COMPLEMENTAR;
     }
 }
