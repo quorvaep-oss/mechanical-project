@@ -7,6 +7,7 @@ import com.api.mecanica.shared.exception.RecursoNaoEncontradoException;
 import com.api.mecanica.shared.exception.RegraNegocioException;
 import com.api.mecanica.shared.validation.PlacaValidator;
 import com.api.mecanica.veiculo.dto.VeiculoRequest;
+import com.api.mecanica.veiculo.composicao.ComposicaoRepository;
 import com.api.mecanica.veiculo.dto.VeiculoResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,7 @@ public class VeiculoService {
 
     private final VeiculoRepository repository;
     private final ClienteService clienteService;
+    private final ComposicaoRepository composicaoRepository;
 
     @Transactional
     public VeiculoResponse criar(VeiculoRequest req) {
@@ -62,6 +64,7 @@ public class VeiculoService {
     @Transactional
     public VeiculoResponse inativar(Long id) {
         Veiculo veiculo = buscarEntidade(id);
+        garantirForaDeComposicao(veiculo, "inativar");
         veiculo.setAtivo(false);
         return VeiculoResponse.de(veiculo);
     }
@@ -109,7 +112,15 @@ public class VeiculoService {
     }
 
     private void trocarProprietario(Veiculo veiculo, Cliente novoCliente) {
+        garantirForaDeComposicao(veiculo, "trocar o proprietário de");
         veiculo.setCliente(novoCliente);
+    }
+
+    private void garantirForaDeComposicao(Veiculo veiculo, String acao) {
+        if (composicaoRepository.veiculoEmComposicaoAtiva(veiculo.getId())) {
+            throw new RegraNegocioException("Não é possível " + acao + " o veículo " + veiculo.getPlaca()
+                    + " enquanto ele estiver em uma composição ativa");
+        }
     }
 
     private void preencher(Veiculo v, VeiculoRequest req) {
