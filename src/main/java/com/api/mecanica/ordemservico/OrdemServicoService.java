@@ -114,6 +114,35 @@ public class OrdemServicoService {
         return OrdemServicoMapper.detalhe(os);
     }
 
+    /**
+     * Conclui a OS: todos os serviços aprovados concluídos e todas as peças aprovadas aplicadas.
+     * Se o valor total for zero (ex.: só garantia), a OS já fica FATURADA.
+     */
+    @Transactional
+    public OrdemServicoResponse concluir(Long id) {
+        OrdemServico os = buscarEntidade(id);
+        os.exigirStatus(StatusOS.EM_EXECUCAO);
+        List<String> pendencias = os.pendenciasParaConclusao();
+        if (!pendencias.isEmpty()) {
+            throw new RegraNegocioException("A OS " + os.getNumero() + " ainda tem pendências: "
+                    + String.join("; ", pendencias));
+        }
+        os.alterarStatus(StatusOS.CONCLUIDA);
+        if (os.getValorTotal().signum() == 0) {
+            os.alterarStatus(StatusOS.FATURADA);
+        }
+        return OrdemServicoMapper.detalhe(os);
+    }
+
+    /** Entrega o veículo ao cliente (OS precisa estar FATURADA, isto é, paga). */
+    @Transactional
+    public OrdemServicoResponse entregar(Long id) {
+        OrdemServico os = buscarEntidade(id);
+        os.exigirStatus(StatusOS.FATURADA);
+        os.alterarStatus(StatusOS.ENTREGUE);
+        return OrdemServicoMapper.detalhe(os);
+    }
+
     public OrdemServicoResponse buscar(Long id) {
         return OrdemServicoMapper.detalhe(buscarEntidade(id));
     }

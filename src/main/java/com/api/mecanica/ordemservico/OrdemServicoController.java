@@ -67,4 +67,18 @@ public class OrdemServicoController {
     public OrdemServicoResponse alterarStatus(@PathVariable Long id, @RequestBody @Valid AlterarStatusRequest req) {
         return service.alterarStatus(id, req.status());
     }
+
+    @Operation(summary = "Conclui a OS (exige serviços concluídos e peças aplicadas)")
+    @PreAuthorize(Permissoes.GESTAO)
+    @PostMapping("/{id}/concluir")
+    public OrdemServicoResponse concluir(@PathVariable Long id) {
+        return service.concluir(id);
+    }
+
+    @Operation(summary = "Registra a entrega do veículo (OS paga)")
+    @PreAuthorize(Permissoes.ATENDIMENTO)
+    @PostMapping("/{id}/entregar")
+    public OrdemServicoResponse entregar(@PathVariable Long id) {
+        return service.entregar(id);
+    }
 }
