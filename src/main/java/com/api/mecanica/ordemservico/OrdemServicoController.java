@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,8 +24,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Tag(name = "Ordens de serviço")
 @RestController
@@ -44,10 +49,17 @@ public class OrdemServicoController {
         return ResponseEntity.created(uri).body(criada);
     }
 
+    @Operation(summary = "Lista OS com filtros opcionais e combináveis (status pode repetir: ?status=A&status=B)")
     @GetMapping
     public PageResponse<OrdemServicoResumoResponse> listar(
+            @RequestParam(required = false) List<StatusOS> status,
+            @RequestParam(required = false) Long clienteId,
+            @RequestParam(required = false) String placa,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate abertaDe,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate abertaAte,
             @PageableDefault(size = 20, sort = "dataAbertura", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.listar(pageable);
+        var filtro = new OrdemServicoSpecs.OrdemServicoFiltro(status, clienteId, placa, abertaDe, abertaAte);
+        return service.listar(filtro, pageable);
     }
 
     @GetMapping("/{id}")

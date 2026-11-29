@@ -174,8 +174,10 @@ public class OrdemServicoService {
         return OrdemServicoMapper.detalhe(buscarEntidade(id));
     }
 
-    public PageResponse<OrdemServicoResumoResponse> listar(Pageable pageable) {
-        return PageResponse.of(repository.findAll(pageable), OrdemServicoResumoResponse::de);
+    public PageResponse<OrdemServicoResumoResponse> listar(OrdemServicoSpecs.OrdemServicoFiltro filtro,
+                                                           Pageable pageable) {
+        return PageResponse.of(repository.findAll(OrdemServicoSpecs.filtrar(filtro), pageable),
+                OrdemServicoResumoResponse::de);
     }
 
     public OrdemServico buscarEntidade(Long id) {
