@@ -1,6 +1,7 @@
 package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.cliente.Cliente;
+import com.api.mecanica.shared.exception.RegraNegocioException;
 import com.api.mecanica.shared.model.BaseEntity;
 import com.api.mecanica.usuario.Usuario;
 import com.api.mecanica.veiculo.Veiculo;
@@ -99,5 +100,45 @@ public class OrdemServico extends BaseEntity {
 
     public boolean contemVeiculo(Long veiculoId) {
         return veiculos.stream().anyMatch(v -> v.getVeiculo().getId().equals(veiculoId));
+    }
+
+    /**
+     * Único ponto que muda o status. Valida a transição e registra as datas do ciclo de vida.
+     */
+    public void alterarStatus(StatusOS novo) {
+        if (!status.podeIrPara(novo)) {
+            throw new RegraNegocioException("A OS " + numero + " não pode passar de " + status + " para " + novo
+                    + ". Próximos status possíveis: " + status.proximosPossiveis());
+        }
+        LocalDateTime agora = LocalDateTime.now();
+        switch (novo) {
+            case EM_EXECUCAO -> {
+                if (dataInicioExecucao == null) {
+                    dataInicioExecucao = agora;
+                }
+            }
+            case CONCLUIDA -> dataConclusao = agora;
+            case FATURADA -> dataFaturamento = agora;
+            case ENTREGUE -> dataEntrega = agora;
+            case CANCELADA -> dataCancelamento = agora;
+            default -> {
+                // sem data específica
+            }
+        }
+        this.status = novo;
+    }
+
+    /** True se algum serviço já começou a ser executado (usado após aprovar orçamento complementar). */
+    public boolean execucaoIniciada() {
+        return dataInicioExecucao != null;
+    }
+
+    public void exigirStatus(StatusOS... permitidos) {
+        for (StatusOS permitido : permitidos) {
+            if (status == permitido) {
+                return;
+            }
+        }
+        throw new RegraNegocioException("Operação não permitida com a OS " + numero + " em " + status);
     }
 }

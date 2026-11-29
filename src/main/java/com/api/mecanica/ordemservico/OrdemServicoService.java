@@ -88,6 +88,32 @@ public class OrdemServicoService {
         return OrdemServicoMapper.detalhe(repository.save(os));
     }
 
+    /**
+     * Transições manuais (ex.: iniciar diagnóstico, aguardar peça, retomar execução).
+     * As demais acontecem pelas operações próprias: orçamento, aprovação, conclusão, pagamento, cancelamento.
+     */
+    @Transactional
+    public OrdemServicoResponse alterarStatus(Long id, StatusOS novo) {
+        if (!StatusOS.MANUAIS.contains(novo)) {
+            throw new RegraNegocioException("O status " + novo + " não pode ser definido manualmente. "
+                    + "Use a operação correspondente (orçamento, aprovação, conclusão, pagamento ou cancelamento).");
+        }
+        OrdemServico os = buscarEntidade(id);
+        os.alterarStatus(novo);
+        return OrdemServicoMapper.detalhe(os);
+    }
+
+    @Transactional
+    public OrdemServicoResponse registrarDiagnostico(Long id, String diagnostico) {
+        OrdemServico os = buscarEntidade(id);
+        os.exigirStatus(StatusOS.ABERTA, StatusOS.EM_DIAGNOSTICO);
+        if (os.getStatus() == StatusOS.ABERTA) {
+            os.alterarStatus(StatusOS.EM_DIAGNOSTICO);
+        }
+        os.setDiagnostico(diagnostico.trim());
+        return OrdemServicoMapper.detalhe(os);
+    }
+
     public OrdemServicoResponse buscar(Long id) {
         return OrdemServicoMapper.detalhe(buscarEntidade(id));
     }
