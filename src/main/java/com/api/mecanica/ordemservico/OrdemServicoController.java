@@ -1,6 +1,8 @@
 package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.ordemservico.dto.AbrirOsRequest;
+import com.api.mecanica.ordemservico.dto.AlterarStatusRequest;
+import com.api.mecanica.ordemservico.dto.DiagnosticoRequest;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResponse;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResumoResponse;
 import com.api.mecanica.security.Permissoes;
@@ -15,6 +17,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -49,5 +52,19 @@ public class OrdemServicoController {
     @GetMapping("/{id}")
     public OrdemServicoResponse buscar(@PathVariable Long id) {
         return service.buscar(id);
+    }
+
+    @Operation(summary = "Registra o diagnóstico (a OS passa para EM_DIAGNOSTICO)")
+    @PreAuthorize(Permissoes.OFICINA)
+    @PatchMapping("/{id}/diagnostico")
+    public OrdemServicoResponse diagnostico(@PathVariable Long id, @RequestBody @Valid DiagnosticoRequest req) {
+        return service.registrarDiagnostico(id, req.diagnostico());
+    }
+
+    @Operation(summary = "Transições manuais: EM_DIAGNOSTICO, EM_EXECUCAO ou AGUARDANDO_PECA")
+    @PreAuthorize(Permissoes.OFICINA)
+    @PatchMapping("/{id}/status")
+    public OrdemServicoResponse alterarStatus(@PathVariable Long id, @RequestBody @Valid AlterarStatusRequest req) {
+        return service.alterarStatus(id, req.status());
     }
 }

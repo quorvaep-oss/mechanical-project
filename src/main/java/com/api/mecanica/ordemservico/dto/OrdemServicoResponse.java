@@ -1,6 +1,7 @@
 package com.api.mecanica.ordemservico.dto;
 
 import com.api.mecanica.ordemservico.StatusOS;
+import com.api.mecanica.ordemservico.orcamento.dto.OrcamentoResponse;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ public record OrdemServicoResponse(
         LocalDateTime dataCancelamento,
         String motivoCancelamento,
         BigDecimal valorTotal,
-        List<OsVeiculoResponse> veiculos
+        List<OsVeiculoResponse> veiculos,
+        List<OrcamentoResponse> orcamentos
 ) {
 }
