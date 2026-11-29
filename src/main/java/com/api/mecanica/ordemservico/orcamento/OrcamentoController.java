@@ -4,6 +4,7 @@ import com.api.mecanica.ordemservico.orcamento.dto.CriarOrcamentoRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.ItemPecaRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.ItemServicoRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.OrcamentoResponse;
+import com.api.mecanica.ordemservico.orcamento.dto.RespostaOrcamentoRequest;
 import com.api.mecanica.security.Permissoes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -85,5 +86,13 @@ public class OrcamentoController {
     @PostMapping("/{orcamentoId}/enviar")
     public OrcamentoResponse enviar(@PathVariable Long osId, @PathVariable Long orcamentoId) {
         return service.enviar(osId, orcamentoId);
+    }
+
+    @Operation(summary = "Registra a resposta do cliente: aprovarTodos ou lista de itens aprovados")
+    @PreAuthorize(Permissoes.ATENDIMENTO)
+    @PostMapping("/{orcamentoId}/resposta")
+    public OrcamentoResponse responder(@PathVariable Long osId, @PathVariable Long orcamentoId,
+                                       @RequestBody @Valid RespostaOrcamentoRequest req) {
+        return service.responder(osId, orcamentoId, req);
     }
 }

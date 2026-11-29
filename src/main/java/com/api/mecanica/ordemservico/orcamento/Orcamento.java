@@ -26,6 +26,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Getter
 @Setter
@@ -110,6 +112,49 @@ public class Orcamento extends BaseEntity {
         }
         this.status = StatusOrcamento.AGUARDANDO_APROVACAO;
         this.dataEnvio = LocalDateTime.now();
+    }
+
+    /**
+     * Registra a resposta do cliente. Itens cujo id está nos conjuntos ficam aprovados; os demais, reprovados.
+     * O status resultante é APROVADO (todos), APROVADO_PARCIAL (alguns) ou REPROVADO (nenhum).
+     */
+    public void responder(Set<Long> servicosAprovados, Set<Long> pecasAprovadas) {
+        if (status != StatusOrcamento.AGUARDANDO_APROVACAO) {
+            throw new RegraNegocioException("Só é possível responder um orçamento enviado (atual: " + status + ")");
+        }
+        validarIds(servicosAprovados, itensServico.stream().map(ItemServico::getId).collect(Collectors.toSet()),
+                "serviço");
+        validarIds(pecasAprovadas, itensPeca.stream().map(ItemPeca::getId).collect(Collectors.toSet()), "peça");
+
+        itensServico.forEach(i -> i.setAprovado(servicosAprovados.contains(i.getId())));
+        itensPeca.forEach(i -> i.setAprovado(pecasAprovadas.contains(i.getId())));
+
+        int total = itensServico.size() + itensPeca.size();
+        int aprovados = servicosAprovados.size() + pecasAprovadas.size();
+        if (aprovados == 0) {
+            status = StatusOrcamento.REPROVADO;
+        } else if (aprovados == total) {
+            status = StatusOrcamento.APROVADO;
+        } else {
+            status = StatusOrcamento.APROVADO_PARCIAL;
+        }
+        dataResposta = LocalDateTime.now();
+    }
+
+    public Set<Long> idsItensServico() {
+        return itensServico.stream().map(ItemServico::getId).collect(Collectors.toSet());
+    }
+
+    public Set<Long> idsItensPeca() {
+        return itensPeca.stream().map(ItemPeca::getId).collect(Collectors.toSet());
+    }
+
+    private static void validarIds(Set<Long> informados, Set<Long> existentes, String tipo) {
+        for (Long id : informados) {
+            if (!existentes.contains(id)) {
+                throw new RegraNegocioException("O item de " + tipo + " " + id + " não pertence a este orçamento");
+            }
+        }
     }
 
     public BigDecimal getValorTotal() {

@@ -11,6 +11,7 @@ import com.api.mecanica.ordemservico.orcamento.dto.CriarOrcamentoRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.ItemPecaRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.ItemServicoRequest;
 import com.api.mecanica.ordemservico.orcamento.dto.OrcamentoResponse;
+import com.api.mecanica.ordemservico.orcamento.dto.RespostaOrcamentoRequest;
 import com.api.mecanica.shared.exception.RecursoNaoEncontradoException;
 import com.api.mecanica.shared.exception.RegraNegocioException;
 import lombok.RequiredArgsConstructor;
@@ -97,6 +98,34 @@ public class OrcamentoService {
         Orcamento orcamento = buscarEntidade(osId, orcamentoId);
         orcamento.enviar();
         orcamento.getOrdemServico().alterarStatus(StatusOS.AGUARDANDO_APROVACAO);
+        return OrcamentoResponse.de(orcamento);
+    }
+
+    /**
+     * Registra a aprovação (total/parcial) ou reprovação do cliente e atualiza o valor e o status da OS:
+     * <ul>
+     *   <li>orçamento inicial aprovado: OS vai para APROVADA</li>
+     *   <li>orçamento inicial reprovado: OS volta para EM_DIAGNOSTICO (pode-se refazer o orçamento ou cancelar)</li>
+     *   <li>orçamento complementar: OS volta para a execução (ou APROVADA se nada foi iniciado)</li>
+     * </ul>
+     */
+    @Transactional
+    public OrcamentoResponse responder(Long osId, Long orcamentoId, RespostaOrcamentoRequest req) {
+        Orcamento orcamento = buscarEntidade(osId, orcamentoId);
+        if (req.aprovarTodos()) {
+            orcamento.responder(orcamento.idsItensServico(), orcamento.idsItensPeca());
+        } else {
+            orcamento.responder(req.servicos(), req.pecas());
+        }
+
+        OrdemServico os = orcamento.getOrdemServico();
+        os.recalcularTotal();
+        boolean reprovado = orcamento.getStatus() == StatusOrcamento.REPROVADO;
+        if (orcamento.getTipo() == TipoOrcamento.INICIAL) {
+            os.alterarStatus(reprovado ? StatusOS.EM_DIAGNOSTICO : StatusOS.APROVADA);
+        } else {
+            os.alterarStatus(os.execucaoIniciada() ? StatusOS.EM_EXECUCAO : StatusOS.APROVADA);
+        }
         return OrcamentoResponse.de(orcamento);
     }
 
