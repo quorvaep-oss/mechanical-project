@@ -2,6 +2,7 @@ package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.ordemservico.dto.AbrirOsRequest;
 import com.api.mecanica.ordemservico.dto.AlterarStatusRequest;
+import com.api.mecanica.ordemservico.dto.CancelarOsRequest;
 import com.api.mecanica.ordemservico.dto.DiagnosticoRequest;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResponse;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResumoResponse;
@@ -80,5 +81,12 @@ public class OrdemServicoController {
     @PostMapping("/{id}/entregar")
     public OrdemServicoResponse entregar(@PathVariable Long id) {
         return service.entregar(id);
+    }
+
+    @Operation(summary = "Cancela a OS (antes do faturamento); peças aplicadas voltam ao estoque")
+    @PreAuthorize(Permissoes.GESTAO)
+    @PostMapping("/{id}/cancelar")
+    public OrdemServicoResponse cancelar(@PathVariable Long id, @RequestBody @Valid CancelarOsRequest req) {
+        return service.cancelar(id, req.motivo());
     }
 }

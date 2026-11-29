@@ -2,9 +2,11 @@ package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.cliente.Cliente;
 import com.api.mecanica.cliente.ClienteService;
+import com.api.mecanica.estoque.EstoqueService;
 import com.api.mecanica.ordemservico.dto.AbrirOsRequest;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResponse;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResumoResponse;
+import com.api.mecanica.ordemservico.orcamento.ItemPeca;
 import com.api.mecanica.security.UsuarioLogado;
 import com.api.mecanica.shared.dto.PageResponse;
 import com.api.mecanica.shared.exception.RecursoNaoEncontradoException;
@@ -38,6 +40,7 @@ public class OrdemServicoService {
     private final ComposicaoService composicaoService;
     private final UsuarioService usuarioService;
     private final UsuarioLogado usuarioLogado;
+    private final EstoqueService estoqueService;
 
     /**
      * Abre a OS (check-in).
@@ -140,6 +143,30 @@ public class OrdemServicoService {
         OrdemServico os = buscarEntidade(id);
         os.exigirStatus(StatusOS.FATURADA);
         os.alterarStatus(StatusOS.ENTREGUE);
+        return OrdemServicoMapper.detalhe(os);
+    }
+
+    /**
+     * Cancela a OS antes do faturamento. Peças já aplicadas voltam ao estoque (movimentação ESTORNO).
+     * OS com pagamento registrado não pode ser cancelada (estorne o pagamento fora do sistema antes).
+     */
+    @Transactional
+    public OrdemServicoResponse cancelar(Long id, String motivo) {
+        OrdemServico os = buscarEntidade(id);
+        if (!os.getPagamentos().isEmpty()) {
+            throw new RegraNegocioException("A OS " + os.getNumero() + " já tem pagamento registrado e não pode "
+                    + "ser cancelada");
+        }
+        os.alterarStatus(StatusOS.CANCELADA);
+        os.setMotivoCancelamento(motivo.trim());
+
+        for (ItemPeca item : os.itensPecaAprovados()) {
+            if (item.isAplicado()) {
+                estoqueService.registrarEstorno(item.getPeca().getId(), item.getQuantidade(), item.getId(),
+                        "Estorno - OS " + os.getNumero() + " cancelada");
+                item.desfazerAplicacao();
+            }
+        }
         return OrdemServicoMapper.detalhe(os);
     }
 
