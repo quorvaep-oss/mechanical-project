@@ -1,0 +1,34 @@
+package com.api.mecanica.ordemservico;
+
+import com.api.mecanica.ordemservico.dto.OrdemServicoResponse;
+import com.api.mecanica.ordemservico.dto.OsVeiculoResponse;
+
+/** Monta o detalhe da OS. Deve ser chamado dentro de uma transação (relacionamentos LAZY). */
+public final class OrdemServicoMapper {
+
+    private OrdemServicoMapper() {
+    }
+
+    public static OrdemServicoResponse detalhe(OrdemServico os) {
+        return new OrdemServicoResponse(
+                os.getId(),
+                os.getNumero(),
+                os.getStatus(),
+                os.getCliente().getId(),
+                os.getCliente().getNome(),
+                os.getUsuarioAbertura().getNome(),
+                os.getQueixaCliente(),
+                os.getDiagnostico(),
+                os.getDataAbertura(),
+                os.getDataPrevisao(),
+                os.getDataInicioExecucao(),
+                os.getDataConclusao(),
+                os.getDataFaturamento(),
+                os.getDataEntrega(),
+                os.getDataCancelamento(),
+                os.getMotivoCancelamento(),
+                os.getValorTotal(),
+                os.getVeiculos().stream().map(OsVeiculoResponse::de).toList()
+        );
+    }
+}
