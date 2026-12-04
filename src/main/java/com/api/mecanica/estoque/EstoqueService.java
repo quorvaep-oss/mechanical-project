@@ -42,7 +42,7 @@ public class EstoqueService {
         BigDecimal saldoAnterior = peca.getQuantidadeEstoque();
         peca.entrada(req.quantidade());
         return MovimentacaoResponse.de(registrar(peca, TipoMovimentacao.ENTRADA, req.quantidade(),
-                saldoAnterior, req.observacao()));
+                saldoAnterior, null, req.observacao()));
     }
 
     @Transactional
@@ -55,25 +55,27 @@ public class EstoqueService {
         peca.ajustar(req.novoSaldo());
         BigDecimal diferenca = req.novoSaldo().subtract(saldoAnterior).abs();
         return MovimentacaoResponse.de(registrar(peca, TipoMovimentacao.AJUSTE, diferenca, saldoAnterior,
-                req.observacao()));
+                null, req.observacao()));
     }
 
     /** Baixa de peça aplicada em OS. Lança RegraNegocioException se não houver saldo. */
     @Transactional
-    public MovimentacaoEstoque registrarSaida(Long pecaId, BigDecimal quantidade, String observacao) {
+    public MovimentacaoEstoque registrarSaida(Long pecaId, BigDecimal quantidade, Long itemPecaId,
+                                              String observacao) {
         Peca peca = travarPeca(pecaId);
         BigDecimal saldoAnterior = peca.getQuantidadeEstoque();
         peca.saida(quantidade);
-        return registrar(peca, TipoMovimentacao.SAIDA, quantidade, saldoAnterior, observacao);
+        return registrar(peca, TipoMovimentacao.SAIDA, quantidade, saldoAnterior, itemPecaId, observacao);
     }
 
     /** Devolve ao estoque uma peça que tinha sido baixada (ex.: OS cancelada). */
     @Transactional
-    public MovimentacaoEstoque registrarEstorno(Long pecaId, BigDecimal quantidade, String observacao) {
+    public MovimentacaoEstoque registrarEstorno(Long pecaId, BigDecimal quantidade, Long itemPecaId,
+                                                String observacao) {
         Peca peca = travarPeca(pecaId);
         BigDecimal saldoAnterior = peca.getQuantidadeEstoque();
         peca.entrada(quantidade);
-        return registrar(peca, TipoMovimentacao.ESTORNO, quantidade, saldoAnterior, observacao);
+        return registrar(peca, TipoMovimentacao.ESTORNO, quantidade, saldoAnterior, itemPecaId, observacao);
     }
 
     public PageResponse<MovimentacaoResponse> extrato(Long pecaId, Pageable pageable) {
@@ -90,9 +92,9 @@ public class EstoqueService {
     }
 
     private MovimentacaoEstoque registrar(Peca peca, TipoMovimentacao tipo, BigDecimal quantidade,
-                                          BigDecimal saldoAnterior, String observacao) {
+                                          BigDecimal saldoAnterior, Long itemPecaId, String observacao) {
         var usuario = usuarioService.buscarEntidade(usuarioLogado.id());
         return movimentacaoRepository.save(
-                new MovimentacaoEstoque(peca, usuario, tipo, quantidade, saldoAnterior, observacao));
+                new MovimentacaoEstoque(peca, usuario, tipo, quantidade, saldoAnterior, itemPecaId, observacao));
     }
 }

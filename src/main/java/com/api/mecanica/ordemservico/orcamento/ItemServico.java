@@ -2,6 +2,7 @@ package com.api.mecanica.ordemservico.orcamento;
 
 import com.api.mecanica.catalogo.Servico;
 import com.api.mecanica.ordemservico.OrdemServicoVeiculo;
+import com.api.mecanica.shared.exception.RegraNegocioException;
 import com.api.mecanica.usuario.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -74,5 +75,40 @@ public class ItemServico {
 
     public boolean isAprovado() {
         return Boolean.TRUE.equals(aprovado);
+    }
+
+    public void atribuir(Usuario mecanico) {
+        exigirAprovado();
+        if (status == StatusItem.CONCLUIDO) {
+            throw new RegraNegocioException("O serviço \"" + descricao + "\" já foi concluído");
+        }
+        this.mecanico = mecanico;
+    }
+
+    public void iniciar() {
+        exigirAprovado();
+        if (status != StatusItem.PENDENTE) {
+            throw new RegraNegocioException("O serviço \"" + descricao + "\" já está " + status);
+        }
+        this.status = StatusItem.EM_EXECUCAO;
+        this.dataInicio = LocalDateTime.now();
+    }
+
+    public void concluir() {
+        if (status != StatusItem.EM_EXECUCAO) {
+            throw new RegraNegocioException("Só é possível concluir um serviço em execução (atual: " + status + ")");
+        }
+        this.status = StatusItem.CONCLUIDO;
+        this.dataConclusao = LocalDateTime.now();
+    }
+
+    public boolean executadoPor(Long usuarioId) {
+        return mecanico != null && mecanico.getId().equals(usuarioId);
+    }
+
+    private void exigirAprovado() {
+        if (!isAprovado()) {
+            throw new RegraNegocioException("O serviço \"" + descricao + "\" não foi aprovado pelo cliente");
+        }
     }
 }

@@ -1,7 +1,11 @@
 package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.cliente.Cliente;
+import com.api.mecanica.ordemservico.orcamento.ItemPeca;
+import com.api.mecanica.ordemservico.orcamento.ItemServico;
 import com.api.mecanica.ordemservico.orcamento.Orcamento;
+import com.api.mecanica.ordemservico.orcamento.StatusItem;
+import com.api.mecanica.ordemservico.pagamento.Pagamento;
 import com.api.mecanica.shared.exception.RegraNegocioException;
 import com.api.mecanica.shared.model.BaseEntity;
 import com.api.mecanica.usuario.Usuario;
@@ -97,6 +101,10 @@ public class OrdemServico extends BaseEntity {
     @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL)
     private List<Orcamento> orcamentos = new ArrayList<>();
 
+    @OrderBy("dataPagamento ASC")
+    @OneToMany(mappedBy = "ordemServico", cascade = CascadeType.ALL)
+    private List<Pagamento> pagamentos = new ArrayList<>();
+
     public OrdemServicoVeiculo adicionarVeiculo(Veiculo veiculo, Long kmEntrada,
                                                 NivelCombustivel combustivel, String avarias) {
         OrdemServicoVeiculo osv = new OrdemServicoVeiculo(this, veiculo, kmEntrada, combustivel, avarias);
@@ -115,6 +123,44 @@ public class OrdemServico extends BaseEntity {
                 .filter(o -> o.getStatus().comItensAprovados())
                 .map(Orcamento::getValorAprovado)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getTotalPago() {
+        return pagamentos.stream().map(Pagamento::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getSaldoAPagar() {
+        return valorTotal.subtract(getTotalPago());
+    }
+
+    public void adicionarPagamento(Pagamento pagamento) {
+        pagamentos.add(pagamento);
+    }
+
+    /** Itens aprovados de orçamentos respondidos. */
+    public List<ItemServico> itensServicoAprovados() {
+        return orcamentos.stream().filter(o -> o.getStatus().comItensAprovados())
+                .flatMap(o -> o.getItensServico().stream()).filter(ItemServico::isAprovado).toList();
+    }
+
+    public List<ItemPeca> itensPecaAprovados() {
+        return orcamentos.stream().filter(o -> o.getStatus().comItensAprovados())
+                .flatMap(o -> o.getItensPeca().stream()).filter(ItemPeca::isAprovado).toList();
+    }
+
+    /** O que ainda impede concluir: serviços não concluídos e peças não aplicadas. */
+    public List<String> pendenciasParaConclusao() {
+        List<String> pendencias = new ArrayList<>();
+        if (orcamentos.stream().anyMatch(o -> o.getStatus().pendente())) {
+            pendencias.add("existe orçamento ainda não respondido");
+        }
+        itensServicoAprovados().stream()
+                .filter(i -> i.getStatus() != StatusItem.CONCLUIDO)
+                .forEach(i -> pendencias.add("serviço não concluído: " + i.getDescricao()));
+        itensPecaAprovados().stream()
+                .filter(i -> !i.isAplicado())
+                .forEach(i -> pendencias.add("peça não aplicada: " + i.getPeca().getCodigo()));
+        return pendencias;
     }
 
     public OrdemServicoVeiculo buscarUnidade(Long osVeiculoId) {

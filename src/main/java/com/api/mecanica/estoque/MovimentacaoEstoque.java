@@ -55,14 +55,19 @@ public class MovimentacaoEstoque {
 
     private String observacao;
 
+    /** Item de peça da OS que originou a baixa/estorno (null para entradas e ajustes). */
+    @Column(name = "item_peca_id")
+    private Long itemPecaId;
+
     public MovimentacaoEstoque(Peca peca, Usuario usuario, TipoMovimentacao tipo, BigDecimal quantidade,
-                               BigDecimal saldoAnterior, String observacao) {
+                               BigDecimal saldoAnterior, Long itemPecaId, String observacao) {
         this.peca = peca;
         this.usuario = usuario;
         this.tipo = tipo;
         this.quantidade = quantidade;
         this.saldoAnterior = saldoAnterior;
         this.saldoPosterior = peca.getQuantidadeEstoque();
+        this.itemPecaId = itemPecaId;
         this.observacao = observacao;
         this.data = LocalDateTime.now();
     }

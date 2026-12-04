@@ -2,6 +2,7 @@ package com.api.mecanica.ordemservico.orcamento;
 
 import com.api.mecanica.estoque.Peca;
 import com.api.mecanica.ordemservico.OrdemServicoVeiculo;
+import com.api.mecanica.shared.exception.RegraNegocioException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -64,5 +65,22 @@ public class ItemPeca {
 
     public boolean isAprovado() {
         return Boolean.TRUE.equals(aprovado);
+    }
+
+    public void aplicar() {
+        if (!isAprovado()) {
+            throw new RegraNegocioException("A peça " + peca.getCodigo() + " não foi aprovada pelo cliente");
+        }
+        if (aplicado) {
+            throw new RegraNegocioException("A peça " + peca.getCodigo() + " já foi aplicada neste item");
+        }
+        this.aplicado = true;
+        this.dataAplicacao = LocalDateTime.now();
+    }
+
+    /** Desfaz a aplicação (a peça volta ao estoque pelo estorno). */
+    public void desfazerAplicacao() {
+        this.aplicado = false;
+        this.dataAplicacao = null;
     }
 }

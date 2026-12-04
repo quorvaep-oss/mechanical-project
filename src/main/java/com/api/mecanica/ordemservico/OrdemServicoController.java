@@ -2,6 +2,7 @@ package com.api.mecanica.ordemservico;
 
 import com.api.mecanica.ordemservico.dto.AbrirOsRequest;
 import com.api.mecanica.ordemservico.dto.AlterarStatusRequest;
+import com.api.mecanica.ordemservico.dto.CancelarOsRequest;
 import com.api.mecanica.ordemservico.dto.DiagnosticoRequest;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResponse;
 import com.api.mecanica.ordemservico.dto.OrdemServicoResumoResponse;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,8 +24,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Tag(name = "Ordens de serviço")
 @RestController
@@ -43,10 +49,17 @@ public class OrdemServicoController {
         return ResponseEntity.created(uri).body(criada);
     }
 
+    @Operation(summary = "Lista OS com filtros opcionais e combináveis (status pode repetir: ?status=A&status=B)")
     @GetMapping
     public PageResponse<OrdemServicoResumoResponse> listar(
+            @RequestParam(required = false) List<StatusOS> status,
+            @RequestParam(required = false) Long clienteId,
+            @RequestParam(required = false) String placa,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate abertaDe,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate abertaAte,
             @PageableDefault(size = 20, sort = "dataAbertura", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.listar(pageable);
+        var filtro = new OrdemServicoSpecs.OrdemServicoFiltro(status, clienteId, placa, abertaDe, abertaAte);
+        return service.listar(filtro, pageable);
     }
 
     @GetMapping("/{id}")
@@ -66,5 +79,26 @@ public class OrdemServicoController {
     @PatchMapping("/{id}/status")
     public OrdemServicoResponse alterarStatus(@PathVariable Long id, @RequestBody @Valid AlterarStatusRequest req) {
         return service.alterarStatus(id, req.status());
+    }
+
+    @Operation(summary = "Conclui a OS (exige serviços concluídos e peças aplicadas)")
+    @PreAuthorize(Permissoes.GESTAO)
+    @PostMapping("/{id}/concluir")
+    public OrdemServicoResponse concluir(@PathVariable Long id) {
+        return service.concluir(id);
+    }
+
+    @Operation(summary = "Registra a entrega do veículo (OS paga)")
+    @PreAuthorize(Permissoes.ATENDIMENTO)
+    @PostMapping("/{id}/entregar")
+    public OrdemServicoResponse entregar(@PathVariable Long id) {
+        return service.entregar(id);
+    }
+
+    @Operation(summary = "Cancela a OS (antes do faturamento); peças aplicadas voltam ao estoque")
+    @PreAuthorize(Permissoes.GESTAO)
+    @PostMapping("/{id}/cancelar")
+    public OrdemServicoResponse cancelar(@PathVariable Long id, @RequestBody @Valid CancelarOsRequest req) {
+        return service.cancelar(id, req.motivo());
     }
 }
